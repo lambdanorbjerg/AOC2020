@@ -36,14 +36,14 @@ Fixpoint treeFinder (forrest: forrest) (tree : (nat*nat)) : bool :=
       | head :: tail => if equals head tree then true else treeFinder tail tree
       end.
 
-Definition squareExists (forrest : forrest) (tree : (nat * nat)) (size : nat) : bool :=
+Definition tryBuildSquare (forrest : forrest) (tree : (nat * nat)) (size : nat) : bool :=
     match tree with 
     | (x, y) => 
         andb 
         (andb 
             (treeFinder forrest (x+size, y)) 
             (treeFinder forrest (x, y+size))) 
-        (treeFinder forrest (x+size, y+size) )
+            (treeFinder forrest (x+size, y+size) )
     end.
 
 
@@ -78,16 +78,16 @@ Definition offsetTrees (t t': (nat* nat)) : option (nat * nat) :=
         end
     end.
 
-Fixpoint oneToN (n : nat) : list nat :=
-    match n with
-    | 0 => []
-    | S n => (S n) :: oneToN (n)
-    end.
-
 Definition boolToNat (b: bool) : nat :=
     match b with
     | true => 1
     | false => 0
+    end.
+
+Definition gridAligned (offset: option (nat * nat)) : bool :=
+    match offset with
+    | Some (a,0) => true
+    | _ => false 
     end.
 
 Definition angleSquaresForrestOffsets forrest t :=
@@ -101,30 +101,28 @@ Definition angleSquaresForrestOffsets forrest t :=
             (map (fun t' => offsetTrees t t') forrest))) 
     0.
 
-Definition squaresFromTree (forrest : forrest) (tree : (nat * nat)) (atMost: nat) : nat :=
+Definition gridAlignedSquaresForrestOffsets forrest t :=
     fold_left (plus) 
         (map boolToNat
-        (map (fun size => squareExists forrest tree size) (oneToN atMost))) 0.
-
-Definition angleSquaresFromTree (forrest : forrest) (tree : (nat * nat)) (atMost: nat) : nat :=
-    fold_left (plus) 
-        (map boolToNat
-        (flat_map (fun aOff => 
-            ( map (fun bOff => tryBuildSquareAngle forrest tree aOff bOff) 
-            (oneToN atMost) )) 
-        (oneToN atMost))) 
+        (map (fun offset => 
+            match offset with
+            | Some (a,b) => tryBuildSquareAngle forrest t a b
+            | None => false
+            end)
+            (filter gridAligned 
+            (map (fun t' => offsetTrees t t') forrest))) )
     0.
 
 Definition squaresForrest (forrest : forrest) : nat:=
-    fold_left (plus) (map (fun tree => squaresFromTree forrest tree 142) forrest) 0.
-
+    fold_left (plus) (map (gridAlignedSquaresForrestOffsets forrest) forrest) 0.
 
 Definition angleSquaresForrest (forrest : forrest) : nat:=
-    fold_left (plus) (map (fun tree => angleSquaresForrestOffsets forrest tree) forrest) 0.
+    fold_left (plus) (map (angleSquaresForrestOffsets forrest) forrest) 0.
 
-Definition removeLineSquares (forrest : forrest) : nat :=
-    angleSquaresForrest (forrest ) - squaresForrest (forrest).
+Definition solution (forrest : forrest) : nat :=
+    squaresForrest (forrest).
 
-Extraction "day03.extract.ml" removeLineSquares.
+Definition solution' (forrest : forrest) : nat :=
+    angleSquaresForrest (forrest) - squaresForrest (forrest).
 
-(* todo: rewrite squaresForrest to use a similar approach as angleSquaresForrest with pairs of trees and offsets*)
+Extraction "day03.extract.ml" solution'.
